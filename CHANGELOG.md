@@ -5,6 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.3.7] - 2026-12-07
+
+### Fixed
+
+- WebMirror could freeze while mirroring and Android offered to close it ("app isn't responding"); this came with 0.3.4.
+- Automatic test: a drop to 30 fps in one phase no longer carries into the next phases and lowers their scores.
+
 ## [0.3.6] - 2026-12-06
 
 ### Fixed
@@ -112,7 +119,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Release signing from environment variables or Gradle properties.
 - Documentation, safety notice and MIT license.
 
-[Unreleased]: https://github.com/danyk20/WebMirror/compare/v0.3.6...HEAD
+[Unreleased]: https://github.com/danyk20/WebMirror/compare/v0.3.7...HEAD
+[0.3.7]: https://github.com/danyk20/WebMirror/compare/v0.3.6...v0.3.7
 [0.3.6]: https://github.com/danyk20/WebMirror/compare/v0.3.5...v0.3.6
 [0.3.5]: https://github.com/danyk20/WebMirror/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/danyk20/WebMirror/compare/v0.3.3...v0.3.4
