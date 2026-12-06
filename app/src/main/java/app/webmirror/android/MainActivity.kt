@@ -111,7 +111,7 @@ class MainActivity : ComponentActivity() {
         TypingState.keyboard.value = settings.typingKeyboard
         TlsStore.refresh(this)
         if (!MirrorService.state.value.running) PhoneRotation.restore(this) // crash recovery
-        if (!MirrorService.state.value.running) RemoteInputService.releaseIfIdle(this)
+        if (!MirrorService.state.value.running) RemoteInputService.releaseIfStale(this)
         AutoCert.onAppStart(this)
         Updates.schedule(this)
         handleIntent(intent)
@@ -154,8 +154,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        // With the adb grant, take the service out of the Accessibility list again when idle (e.g. the process died while mirroring).
-        if (!MirrorService.state.value.running) RemoteInputService.releaseIfIdle(this)
+        // With the adb grant, remove an Accessibility entry a mirroring session left behind (e.g. the process died while mirroring).
+        if (!MirrorService.state.value.running) RemoteInputService.releaseIfStale(this)
         // While mirroring, recover a virtual address start that failed (e.g. while the screen was off). Done here,
         // not in onCreate: an activity created while the screen is off/locked may not start services.
         if (MirrorService.state.value.running && settings.virtualIpEnabled && !VirtualIpService.state.value.active &&

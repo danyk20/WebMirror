@@ -439,14 +439,25 @@ class RemoteInputService : AccessibilityService() {
         /** Mirroring starts: make sure the component is usable and, with the adb grant, list the service as enabled. */
         fun prepareForMirroring(context: android.content.Context) {
             ensureComponentEnabled(context)
-            if (AccessibilityToggle.hasGrant(context) && app.webmirror.android.Settings(context).accessibilityWanted) {
-                AccessibilityToggle.enable(context)
+            val settings = app.webmirror.android.Settings(context)
+            if (AccessibilityToggle.hasGrant(context) && settings.accessibilityWanted) {
+                if (AccessibilityToggle.enable(context)) settings.accessibilityListedByApp = true
             }
         }
 
         /** Idle: with the adb grant, take the service out of the Accessibility list so banking apps do not see it. Without the grant nothing changes. */
         fun releaseIfIdle(context: android.content.Context) {
-            if (AccessibilityToggle.hasGrant(context)) AccessibilityToggle.disable(context)
+            if (AccessibilityToggle.hasGrant(context) && AccessibilityToggle.disable(context)) {
+                app.webmirror.android.Settings(context).accessibilityListedByApp = false
+            }
+        }
+
+        /**
+         * App opened while idle: remove an entry left behind by a mirroring session that ended without a clean stop
+         * (process killed). An entry the user switched on by hand stays until the next mirroring session ends.
+         */
+        fun releaseIfStale(context: android.content.Context) {
+            if (app.webmirror.android.Settings(context).accessibilityListedByApp) releaseIfIdle(context)
         }
 
         @Volatile

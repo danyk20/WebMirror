@@ -190,7 +190,11 @@ internal fun rememberAccessibilityReady(): Boolean {
         refresh()
         onDispose { context.contentResolver.unregisterContentObserver(observer) }
     }
-    return connected || enabledInSettings
+    // With the adb grant the service is listed only while mirroring; once the user has switched it on, that counts as ready.
+    val autoOn = remember(resumes) {
+        app.webmirror.android.input.AccessibilityToggle.hasGrant(context) && app.webmirror.android.Settings(context).accessibilityWanted
+    }
+    return connected || enabledInSettings || autoOn
 }
 
 internal fun openAccessibilitySettings(context: Context) {

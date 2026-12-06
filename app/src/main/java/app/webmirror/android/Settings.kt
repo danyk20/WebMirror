@@ -78,6 +78,14 @@ class Settings internal constructor(private val prefs: SharedPreferences) {
         get() = prefs.getBoolean(KEY_ACCESSIBILITY_WANTED, false)
         set(value) = prefs.edit().putBoolean(KEY_ACCESSIBILITY_WANTED, value).apply()
 
+    /**
+     * True while WebMirror itself has put the service in the Accessibility list (mirroring started with the adb grant).
+     * Opening the app while idle removes the entry only then, so a service the user just switched on is left alone.
+     */
+    var accessibilityListedByApp: Boolean
+        get() = prefs.getBoolean(KEY_ACCESSIBILITY_LISTED_BY_APP, false)
+        set(value) = prefs.edit().putBoolean(KEY_ACCESSIBILITY_LISTED_BY_APP, value).apply()
+
     /** Which keyboard types for the car (plan 2.1.5): the phone's (default) or the car browser's own. Applies live. */
     var typingKeyboard: TypingKeyboard
         get() = TypingKeyboard.fromKey(prefs.getString(KEY_TYPING_KEYBOARD, null))
@@ -194,6 +202,7 @@ class Settings internal constructor(private val prefs: SharedPreferences) {
         private const val KEY_PAUSED_AUTO_STOP = "paused_auto_stop_minutes"
         private const val KEY_REMOTE_CONTROL = "remoteControlAllowed"
         private const val KEY_ACCESSIBILITY_WANTED = "accessibilityWanted"
+        private const val KEY_ACCESSIBILITY_LISTED_BY_APP = "accessibilityListedByApp"
         private const val KEY_TYPING_KEYBOARD = "typingKeyboard"
         const val DEFAULT_REMOTE_CONTROL = true
         private const val KEY_PAIRING_REQUIRED = "pairingRequired"
