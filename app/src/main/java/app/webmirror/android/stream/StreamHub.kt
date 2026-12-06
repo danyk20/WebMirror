@@ -85,11 +85,17 @@ class StreamHub(
 
     /** Guards [info] and [lastJpeg] and keeps hello/packet ordering consistent for every sink. */
     private val lock = Any()
+    /** Replaced as a whole under [lock]; volatile so [streamFps] can read it without the lock. */
+    @Volatile
     private var info = HelloInfo()
     private var lastJpeg: Packet? = null
 
-    /** Frames per second of the stream now running (0 before the first hello). Viewer sessions size their ack window with it. */
-    val streamFps: Int get() = synchronized(lock) { info.fps }
+    /**
+     * Frames per second of the stream now running (0 before the first hello). Viewer sessions size their ack window with it.
+     * Read without [lock]: sessions call it while holding their own lock, and the encoder thread takes [lock] then a session's
+     * lock to hand over a frame, so taking [lock] here deadlocked the app (ANRs in 0.3.4 to 0.3.6).
+     */
+    val streamFps: Int get() = info.fps
     private val gop = ArrayList<Packet>()
     private var lastKeyframeRequestMs: Long? = null
     private var forceJpegFlag = false
@@ -252,6 +258,10 @@ class StreamHub(
     /** Set by the encoder owner. Called when a viewer lost sync or its queue overflowed. */
     @Volatile
     var keyframeRequester: (() -> Unit)? = null
+
+    /** Set by the encoder owner. Forgets an automatic fps fallback and returns to the preset's rate (the automatic test, per phase). */
+    @Volatile
+    var fpsFallbackResetter: (() -> Unit)? = null
 
     /**
      * Set by the capture owner: called (without any hub lock held) when the video mode the viewers need
