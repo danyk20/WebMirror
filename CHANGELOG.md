@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-12-06
+
+### Fixed
+
+- Smooth video again with a sound delay set in the car: with the delay slider (or the picture following the sound) the car got only about 6 fps. The phone now sends enough frames ahead to cover the delay.
+
 ## [0.3.3] - 2026-11-25
 
 ### Fixed
@@ -90,7 +96,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Release signing from environment variables or Gradle properties.
 - Documentation, safety notice and MIT license.
 
-[Unreleased]: https://github.com/danyk20/WebMirror/compare/v0.3.3...HEAD
+[Unreleased]: https://github.com/danyk20/WebMirror/compare/v0.3.4...HEAD
+[0.3.4]: https://github.com/danyk20/WebMirror/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/danyk20/WebMirror/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/danyk20/WebMirror/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/danyk20/WebMirror/compare/v0.3.0...v0.3.1
