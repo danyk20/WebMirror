@@ -5,6 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.3.5] - 2026-12-06
+
+### Fixed
+
+- Remote control from the car stopped working after mirroring had been stopped once in 0.3.3, because Android cleared WebMirror from the Accessibility setting. WebMirror no longer does that; if remote control is off after updating, switch it on once more in Accessibility settings.
+
+### Added
+
+- Optional "Auto on/off for banking apps": after granting a one-time permission with an adb command (shown in Settings > Remote control), the accessibility service is on only while mirroring, so banking apps do not see it when WebMirror is idle.
+
 ## [0.3.4] - 2026-12-06
 
 ### Fixed
@@ -96,7 +106,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Release signing from environment variables or Gradle properties.
 - Documentation, safety notice and MIT license.
 
-[Unreleased]: https://github.com/danyk20/WebMirror/compare/v0.3.4...HEAD
+[Unreleased]: https://github.com/danyk20/WebMirror/compare/v0.3.5...HEAD
+[0.3.5]: https://github.com/danyk20/WebMirror/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/danyk20/WebMirror/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/danyk20/WebMirror/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/danyk20/WebMirror/compare/v0.3.1...v0.3.2
