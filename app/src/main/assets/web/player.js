@@ -109,6 +109,9 @@
   let lateCount = 0;
   let netLateSum = 0;
   let netLateCount = 0;
+  let holdSum = 0;                // deliberate wait (due time minus arrival) of the video packets since the last stats message
+  let holdCount = 0;
+  let lastHold = 0;
   let skipped = 0;                // frames skipped because they were late (or replaced before vsync drawing)
   let replaced = 0;               // part of skipped: decoded frames replaced by a newer one before they were drawn
   let decoderResets = 0;          // decoder re-created after an error or an overload (cumulative)
@@ -1163,6 +1166,12 @@
     if (!hello) return;                                    // wait for the stream description
     const ptsMs = (hi * 4294967296 + lo) / 1000;
     noteArrival(ptsMs);
+    if (baseMs !== null) {
+      // Only the intended wait (jitter buffer, Bluetooth delay, following the sound), not lateness or backlog.
+      // The server widens its ack window with it, since frames are acknowledged only after this wait.
+      holdSum += Math.max(0, dueTime({ pts: ptsMs }) - performance.now());
+      holdCount++;
+    }
     queue.push({
       type: type,
       key: (view.getUint8(1) & 1) !== 0,
@@ -1491,7 +1500,7 @@
     lines.push('late ' + Math.round(lastLateAvg) + ' ms (max ' + Math.round(lastLateMax) + ')   net ' + Math.round(lastNetLate) + ' ms');
     lines.push(phoneOffsetMs === null ? 'e2e: measuring the clock offset…' :
       'e2e avg ' + Math.round(lastE2eAvg) + ' ms   p95 ' + Math.round(lastE2eP95) + '   max ' + Math.round(lastE2eMax) + '   rtt ' + lastRtt.toFixed(1) + ' ms');
-    lines.push('queue ' + queue.length + '   decoder ' + inDecoderCount() + ' (queue ' + decodeQueueSize() + ')   in flight ' + serverInFlight + ' (held ' + serverPending + ')');
+    lines.push('queue ' + queue.length + '   decoder ' + inDecoderCount() + ' (queue ' + decodeQueueSize() + ')   in flight ' + serverInFlight + ' (held ' + serverPending + ')   hold ' + Math.round(lastHold) + ' ms');
     if (serverTarget) lines.push('target ' + serverTarget);
     if (ctl.allowed) lines.push('control ' + (ctl.on ? 'ON' : 'off') + '   service ' + (ctl.ready ? 'ready' : 'not ready') + '   fingers ' + fingersNow + ' (max ' + fingersMax + ')');
     if (cfgId) lines.push('cfg ' + cfgId + '   ' + cfgSummary);
@@ -1529,7 +1538,8 @@
       lastLateMax = lateMax;
     }
     if (netLateCount > 0) lastNetLate = netLateSum / netLateCount;
-    lateSum = 0; lateMax = 0; lateCount = 0; netLateSum = 0; netLateCount = 0;
+    if (holdCount > 0) lastHold = holdSum / holdCount;
+    lateSum = 0; lateMax = 0; lateCount = 0; netLateSum = 0; netLateCount = 0; holdSum = 0; holdCount = 0;
     const e2e = e2eSummary();
     e2eList = [];
     if (e2e) {
@@ -1558,6 +1568,7 @@
       e2eRaw: e2e ? e2e.raw : [],
       rttMs: rttMs,
       bufferMs: bufferMs + offsetMs,
+      holdMs: Math.round(lastHold),
       cfgId: cfgId,
       lateMs: Math.round(lastLateAvg),
       lateMaxMs: Math.round(lastLateMax),

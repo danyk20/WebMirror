@@ -4,13 +4,16 @@ package app.webmirror.android.stream
  * Per-viewer video send state: flow control by acknowledgement. Pure logic, no threads and no Android
  * classes; the caller (ClientSession) serialises access.
  *
- * - At most [maxInFlight] frames are sent but not yet acknowledged by the player.
+ * - At most [maxInFlight] frames are sent but not yet acknowledged by the player. The caller sizes the window
+ *   with [windowFor]: it grows with the time the page deliberately holds each frame before drawing it (Bluetooth
+ *   delay, picture following the sound), because the page acknowledges only after drawing, so a fixed window
+ *   would cap the frame rate at window / hold time.
  * - While blocked, newer packets replace older ones: JPEG keeps only the newest waiting frame; H.264 cannot
  *   skip deltas, so when something has waited longer than [dropAfterMs] everything waiting is dropped
  *   and the viewer needs a keyframe ([needsKeyframe]); deltas are refused until one arrives.
  * - A new H.264 keyframe makes everything waiting before it useless, so it replaces the waiting packets too.
  * - Acknowledgements carry the pts of the newest frame the player has finished with (drawn or discarded);
- *   every in-flight frame up to that pts counts as acknowledged. If no ack arrives for [ACK_STALL_MS] while
+ *   every in-flight frame up to that pts counts as acknowledged. If no ack arrives for [stallMs] while
  *   frames are in flight, the accounting is reset (lost acks, stuck page) so the stream cannot deadlock.
  */
 class VideoOutbox(
@@ -23,6 +26,9 @@ class VideoOutbox(
 
     /** H.264: waiting packets are dropped only when the oldest has waited longer than this. */
     var dropAfterMs: Int = dropAfterMs
+
+    /** No ack for this long while frames are in flight resets the accounting; the caller adds the page's deliberate hold. */
+    var stallMs: Long = ACK_STALL_MS
 
 
     private class Entry(val packet: Packet, val atMs: Long)
@@ -101,7 +107,7 @@ class VideoOutbox(
 
     /** Resets the accounting if acks stopped. Returns true when the caller should request a keyframe. */
     fun checkStall(nowMs: Long): Boolean {
-        if (inFlight.isEmpty() || nowMs - progressMs <= ACK_STALL_MS) return false
+        if (inFlight.isEmpty() || nowMs - progressMs <= stallMs) return false
         inFlight.clear()
         progressMs = nowMs
         if (pending.any { it.packet.type == Packet.TYPE_H264 }) {
@@ -127,6 +133,23 @@ class VideoOutbox(
     }
 
     companion object {
+        /**
+         * Ack window for a page that holds each frame [holdMs] before drawing it: the base window plus the frames
+         * of one stream second-fraction that are legitimately waiting on the page ([fps] x hold, rounded up),
+         * capped at [MAX_WINDOW]. The hold only widens the window, never narrows it below [base].
+         */
+        fun windowFor(base: Int, fps: Int, holdMs: Long): Int {
+            val hold = holdMs.coerceIn(0L, MAX_HOLD_MS)
+            val extra = if (fps <= 0 || hold == 0L) 0L else (fps * hold + 999L) / 1000L
+            return (base + extra).coerceAtMost(maxOf(base, MAX_WINDOW).toLong()).toInt()
+        }
+
+        /** Upper bound of the ack window, so a wrong hold report cannot make the server buffer without limit. */
+        const val MAX_WINDOW = 120
+
+        /** Longest deliberate hold the server believes (the page's own buffer limit is 5 s). */
+        const val MAX_HOLD_MS = 5000L
+
         /** Frames sent but not yet acknowledged before the server holds back. */
         const val DEFAULT_MAX_IN_FLIGHT = 6
         const val DEFAULT_DROP_AFTER_MS = 150

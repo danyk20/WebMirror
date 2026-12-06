@@ -87,6 +87,9 @@ class StreamHub(
     private val lock = Any()
     private var info = HelloInfo()
     private var lastJpeg: Packet? = null
+
+    /** Frames per second of the stream now running (0 before the first hello). Viewer sessions size their ack window with it. */
+    val streamFps: Int get() = synchronized(lock) { info.fps }
     private val gop = ArrayList<Packet>()
     private var lastKeyframeRequestMs: Long? = null
     private var forceJpegFlag = false

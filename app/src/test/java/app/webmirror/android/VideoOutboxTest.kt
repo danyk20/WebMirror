@@ -190,4 +190,21 @@ class VideoOutboxTest {
         o.offer(jpeg(3), 2)
         assertNull(o.next(2))
     }
+
+    @Test
+    fun windowGrowsWithTheDeliberateHold() {
+        // 30 fps, 880 ms hold: 6 + ceil(26.4) = 33 frames, enough for the full frame rate.
+        assertEquals(33, VideoOutbox.windowFor(6, 30, 880))
+        assertEquals(6, VideoOutbox.windowFor(6, 30, 0))
+        assertEquals(6, VideoOutbox.windowFor(6, 30, -50))
+        assertEquals(6, VideoOutbox.windowFor(6, 0, 900))
+    }
+
+    @Test
+    fun windowIsCapped() {
+        assertEquals(VideoOutbox.MAX_WINDOW, VideoOutbox.windowFor(6, 60, 5000))
+        assertEquals(VideoOutbox.MAX_WINDOW, VideoOutbox.windowFor(6, 60, 60_000))
+        // A configured base above the cap is never narrowed.
+        assertEquals(200, VideoOutbox.windowFor(200, 30, 1000))
+    }
 }

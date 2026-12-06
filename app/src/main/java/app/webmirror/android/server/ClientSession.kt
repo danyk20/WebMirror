@@ -13,6 +13,7 @@ import app.webmirror.android.stream.Expirable
 import app.webmirror.android.stream.FpsGovernor
 import app.webmirror.android.stream.Packet
 import app.webmirror.android.stream.Pairing
+import app.webmirror.android.stream.StreamConfig
 import app.webmirror.android.stream.StreamHub
 import app.webmirror.android.stream.StreamSink
 import app.webmirror.android.stream.VideoOutbox
@@ -58,6 +59,15 @@ class ClientSession(
     /** Video: flow-controlled, never piles up (see [VideoOutbox]). */
     private val outbox = VideoOutbox(hub.config.maxInFlight, hub.config.dropAfterMs)
     private var writer: Thread? = null
+
+    /** The page's deliberate hold per frame (stats `holdMs`), 0 until reported. Guarded by [mon]. */
+    private var pageHoldMs = 0L
+
+    /** Caller holds [mon]. Base window from the config, widened by what the page holds on purpose. */
+    private fun applyWindow(cfg: StreamConfig = hub.config) {
+        outbox.maxInFlight = VideoOutbox.windowFor(cfg.maxInFlight, hub.streamFps, pageHoldMs)
+        outbox.stallMs = VideoOutbox.ACK_STALL_MS + pageHoldMs // the first ack after a pause comes only after the hold
+    }
     private var lastKeyframeAskMs = 0L
 
     @Volatile
@@ -172,7 +182,7 @@ class ClientSession(
         val wantKeyframe: Boolean
         synchronized(mon) {
             val cfg = hub.config
-            outbox.maxInFlight = cfg.maxInFlight
+            applyWindow(cfg)
             outbox.dropAfterMs = cfg.dropAfterMs
             wantKeyframe = outbox.offer(p, nowMs())
             mon.notifyAll()
@@ -347,8 +357,13 @@ class ClientSession(
                     obj.put("vid", id)
                     clock.best(nowMs())?.let { obj.put("clockRttMs", it.rttUs / 1000.0) }
                     synchronized(mon) {
+                        // A page that holds frames on purpose acknowledges them late; widen the window to match.
+                        pageHoldMs = obj.optLong("holdMs", 0).coerceIn(0L, VideoOutbox.MAX_HOLD_MS)
+                        applyWindow()
+                        mon.notifyAll()
                         obj.put("target", hub.targetText)
                         obj.put("inFlight", outbox.inFlightCount)
+                        obj.put("inFlightMax", outbox.maxInFlight)
                         obj.put("srvPending", outbox.pendingCount)
                         obj.put("srvDropped", outbox.dropped)
                         obj.put("srvResetDropped", outbox.resetDropped)
