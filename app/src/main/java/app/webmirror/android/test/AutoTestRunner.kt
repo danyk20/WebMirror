@@ -242,6 +242,8 @@ object AutoTestRunner {
         settings.forceJpeg = spec.forceJpeg
         settings.preset = spec.preset ?: basePreset // applied together with the config by applyConfig below
         MirrorService.applyConfig(app, spec.config)
+        // Every phase starts at the preset's rate: a 30 fps fallback in an earlier phase would otherwise last into this one.
+        hub?.fpsFallbackResetter?.invoke()
         if (socketChange) {
             // Socket options only apply to new connections: reconnect the viewer so the phase really uses them.
             delay(SOCKET_RECONNECT_DELAY_MS)

@@ -107,10 +107,26 @@ class ScreenCapture(
         publish()
         handler.postDelayed(adaptiveTick, BitrateController.TICK_MS)
         hub.keyframeRequester = { encoder?.requestKeyframe() }
+        hub.fpsFallbackResetter = { resetFpsFallback() }
         hub.modeRequester = { m -> setMode(m) }
         hub.viewListener = { if (config.fitToViewer) reconfigure() }
         displayManager.registerDisplayListener(displayListener, handler)
         Log.i(TAG, "capture started ${size.width}x${size.height} ${preset.label}")
+    }
+
+    /**
+     * Forgets the automatic fps fallback and its retry wait, as a preset change does. The automatic test calls it at the start of
+     * every phase, so a fallback in one phase does not carry into the next (the retry wait is 60 s, longer than a phase).
+     */
+    fun resetFpsFallback() {
+        handler.post {
+            synchronized(this) {
+                if (released) return@synchronized
+                val wasFallback = governor.inFallback
+                governor.configure(preset.fps, System.nanoTime() / 1_000_000)
+                if (wasFallback) applyChange(forceEncoder = true) // back to the preset's rate
+            }
+        }
     }
 
     /** Applies a new preset to the running capture (resize + setSurface on the same display). */
@@ -169,6 +185,7 @@ class ScreenCapture(
         released = true
         hub.modeRequester = null
         hub.keyframeRequester = null
+        hub.fpsFallbackResetter = null
         hub.viewListener = null
         thermalMonitor.stop()
         try {
