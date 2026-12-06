@@ -107,6 +107,7 @@ class RemoteInputService : AccessibilityService() {
         super.onServiceConnected()
         engine = GestureEngine(minOf(MAX_POINTERS, GestureDescription.getMaxStrokeCount()))
         instance = this
+        app.webmirror.android.Settings(this).accessibilityWanted = true // the user switched it on
         setEventTypes(false) // no events until the Tesla keyboard needs them
         _connected.value = true
         Log.i(TAG, "remote input service connected (max strokes ${GestureDescription.getMaxStrokeCount()})")
@@ -422,23 +423,30 @@ class RemoteInputService : AccessibilityService() {
         }
 
         /**
-         * Binds (true) or unbinds (false) the service without touching the user's Accessibility setting.
-         * A disabled component is unbound by the system and is not listed as an enabled accessibility service;
-         * enabling it again makes the system rebind it. DEFAULT keeps the manifest as the source of truth.
+         * Repairs a phone left with the component disabled (release 0.3.3 disabled it when idle). The component is never
+         * disabled any more: Android drops a disabled service from the Accessibility list for good.
          */
-        fun setBindable(context: android.content.Context, on: Boolean) {
-            val want = if (on) android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
-            else android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        fun ensureComponentEnabled(context: android.content.Context) {
             val cn = android.content.ComponentName(context, RemoteInputService::class.java)
             val pm = context.packageManager
-            if (pm.getComponentEnabledSetting(cn) != want) {
-                pm.setComponentEnabledSetting(cn, want, android.content.pm.PackageManager.DONT_KILL_APP)
+            if (pm.getComponentEnabledSetting(cn) != android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DEFAULT) {
+                pm.setComponentEnabledSetting(
+                    cn, android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, android.content.pm.PackageManager.DONT_KILL_APP,
+                )
             }
         }
 
-        /** Not mirroring: unbind only if the user already enabled it (otherwise it must stay listed in Settings so they can enable it). */
+        /** Mirroring starts: make sure the component is usable and, with the adb grant, list the service as enabled. */
+        fun prepareForMirroring(context: android.content.Context) {
+            ensureComponentEnabled(context)
+            if (AccessibilityToggle.hasGrant(context) && app.webmirror.android.Settings(context).accessibilityWanted) {
+                AccessibilityToggle.enable(context)
+            }
+        }
+
+        /** Idle: with the adb grant, take the service out of the Accessibility list so banking apps do not see it. Without the grant nothing changes. */
         fun releaseIfIdle(context: android.content.Context) {
-            if (isEnabledInSettings(context)) setBindable(context, false)
+            if (AccessibilityToggle.hasGrant(context)) AccessibilityToggle.disable(context)
         }
 
         @Volatile

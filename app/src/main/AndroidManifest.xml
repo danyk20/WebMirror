@@ -15,6 +15,9 @@
     <!-- "Rotate from the car": turns the phone between portrait and landscape through the system rotation settings. The user allows it once ("Modify system settings"). -->
     <uses-permission android:name="android.permission.WRITE_SETTINGS" tools:ignore="ProtectedPermissions" />
 
+    <!-- Optional, granted once with adb: lets the app list the remote-control accessibility service as enabled only while mirroring, so banking apps do not see it when idle. -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions" />
+
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"

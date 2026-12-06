@@ -58,6 +58,7 @@ import app.webmirror.android.Settings
 import app.webmirror.android.capture.CaptureSize
 import app.webmirror.android.capture.Preset
 import app.webmirror.android.encode.CodecSupport
+import app.webmirror.android.input.AccessibilityToggle
 import app.webmirror.android.input.PhoneRotation
 import app.webmirror.android.input.RemoteControlState
 import app.webmirror.android.input.Typing
@@ -378,6 +379,24 @@ private fun ControlSettings(settings: Settings) {
             "In Accessibility settings open Installed apps (or Downloaded apps), choose WebMirror remote control and switch it on.",
     )
     OutlinedButton(onClick = { openAccessibilitySettings(context) }) { Text("Open accessibility settings") }
+    val grantResumes = rememberResumeCount()
+    val hasGrant = remember(grantResumes) { AccessibilityToggle.hasGrant(context) }
+    Text(
+        if (hasGrant) "Auto on/off for banking apps: active" else "Auto on/off for banking apps: not set up",
+        style = MaterialTheme.typography.titleMedium,
+        color = if (hasGrant) Color(0xFF008C3C) else MaterialTheme.colorScheme.onSurface,
+    )
+    Note(
+        if (hasGrant) "The accessibility service is switched on when mirroring starts and off when it stops, so banking apps do not see it."
+        else "Optional. Run this once from a computer with USB debugging, so banking apps do not see the accessibility service while WebMirror is idle:\n" +
+            AccessibilityToggle.GRANT_COMMAND,
+    )
+    if (!hasGrant) {
+        OutlinedButton(onClick = {
+            val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("adb command", AccessibilityToggle.GRANT_COMMAND))
+        }) { Text("Copy command") }
+    }
     GroupTitle("Rotate from the car")
     val resumes = rememberResumeCount()
     val rotateAllowed = remember(resumes) { PhoneRotation.canWrite(context) }

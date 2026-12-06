@@ -70,6 +70,14 @@ class Settings internal constructor(private val prefs: SharedPreferences) {
         get() = prefs.getBoolean(KEY_REMOTE_CONTROL, DEFAULT_REMOTE_CONTROL)
         set(value) = prefs.edit().putBoolean(KEY_REMOTE_CONTROL, value).apply()
 
+    /**
+     * The user has switched the remote-control accessibility service on (set when it connects). Never cleared
+     * automatically: removing ourselves from the Accessibility list when idle must not count as the user switching it off.
+     */
+    var accessibilityWanted: Boolean
+        get() = prefs.getBoolean(KEY_ACCESSIBILITY_WANTED, false)
+        set(value) = prefs.edit().putBoolean(KEY_ACCESSIBILITY_WANTED, value).apply()
+
     /** Which keyboard types for the car (plan 2.1.5): the phone's (default) or the car browser's own. Applies live. */
     var typingKeyboard: TypingKeyboard
         get() = TypingKeyboard.fromKey(prefs.getString(KEY_TYPING_KEYBOARD, null))
@@ -185,6 +193,7 @@ class Settings internal constructor(private val prefs: SharedPreferences) {
         private const val KEY_KEEP_SCREEN_ON = "keepScreenOn"
         private const val KEY_PAUSED_AUTO_STOP = "paused_auto_stop_minutes"
         private const val KEY_REMOTE_CONTROL = "remoteControlAllowed"
+        private const val KEY_ACCESSIBILITY_WANTED = "accessibilityWanted"
         private const val KEY_TYPING_KEYBOARD = "typingKeyboard"
         const val DEFAULT_REMOTE_CONTROL = true
         private const val KEY_PAIRING_REQUIRED = "pairingRequired"

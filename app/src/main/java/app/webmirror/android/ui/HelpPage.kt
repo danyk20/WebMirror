@@ -96,6 +96,8 @@ internal val HELP_SECTIONS: List<HelpSection> = listOf(
             p("It needs one permission: the WebMirror remote control accessibility service. It performs the touches sent from the car. It does not read your screen."),
             h("Turn it on"),
             p("Switch on \"Allow control from the car\" on Home. If it says \"Needs permission\", open Accessibility settings, choose WebMirror remote control and switch it on."),
+            h("Banking apps"),
+            p("Some banking apps object while an accessibility service is on. Optional: grant WebMirror a one-time permission from a computer (command in Settings > Remote control > \"Auto on/off for banking apps\", with a copy button). WebMirror then switches the service on only while mirroring. Without it the service simply stays on."),
             h("Typing from the car"),
             p("Settings > Remote control > \"Keyboard for typing from the car\" has two choices. Phone keyboard (the default): the phone's keyboard appears in the mirrored picture and you tap its keys on the car screen. Tesla keyboard: the car browser's own keyboard opens when you tap a text field, and the phone's keyboard stays hidden. If it does not open, tap the Keyboard button next to the Control button."),
             p("The Tesla keyboard needs Android 13 or newer. With it, the accessibility service also learns whether a text field is selected and what kind it is (text, number, password ...), never what is in it. The choice applies at once."),

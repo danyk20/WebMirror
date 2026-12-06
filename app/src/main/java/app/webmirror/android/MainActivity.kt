@@ -154,7 +154,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        // Hide the remote-control service again when idle (e.g. after the user enabled it in Settings, or the process died while mirroring).
+        // With the adb grant, take the service out of the Accessibility list again when idle (e.g. the process died while mirroring).
         if (!MirrorService.state.value.running) RemoteInputService.releaseIfIdle(this)
         // While mirroring, recover a virtual address start that failed (e.g. while the screen was off). Done here,
         // not in onCreate: an activity created while the screen is off/locked may not start services.

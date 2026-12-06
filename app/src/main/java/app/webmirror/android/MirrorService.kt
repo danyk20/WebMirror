@@ -195,8 +195,8 @@ class MirrorService : Service() {
             failStart("Cannot start the foreground service: ${e.message ?: e.javaClass.simpleName}", resuming)
             return
         }
-        // Bind the remote-control accessibility service only while mirroring (it is unbound again in stopAll).
-        RemoteInputService.setBindable(this, true)
+        // Repair the component and (with the adb grant) list the accessibility service as enabled while mirroring (removed again in stopAll).
+        RemoteInputService.prepareForMirroring(this)
         val code = intent.getIntExtra(EXTRA_CODE, Activity.RESULT_CANCELED)
         val data = if (Build.VERSION.SDK_INT >= 33) {
             intent.getParcelableExtra(EXTRA_DATA, Intent::class.java)
