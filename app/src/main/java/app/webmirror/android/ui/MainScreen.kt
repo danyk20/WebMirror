@@ -42,6 +42,7 @@ internal class MainActions(
     val onStart: () -> Unit,
     val onRequestNotifications: () -> Unit,
     val onVirtualIp: (Boolean, String) -> Unit,
+    val onFixCarReach: () -> Unit,
     val pickedP12: ByteArray?,
     val pickError: String?,
     val onPickCertificate: () -> Unit,
@@ -129,9 +130,7 @@ internal fun MainScreen(settings: Settings, actions: MainActions) {
         Surface(Modifier.fillMaxSize().padding(padding)) {
             Box(Modifier.fillMaxSize()) {
                 when (tab) {
-                    Tab.HOME -> HomeScreen(settings, HomeActions(actions.onStart, actions.onRequestNotifications, openWizard) {
-                        actions.onVirtualIp(true, settings.virtualIp)
-                    })
+                    Tab.HOME -> HomeScreen(settings, HomeActions(actions.onStart, actions.onRequestNotifications, openWizard, actions.onFixCarReach))
                     Tab.SETTINGS -> {
                         val current = page
                         if (current == null) SettingsHome(settings) { page = it }

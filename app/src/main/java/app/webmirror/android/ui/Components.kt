@@ -1,6 +1,14 @@
 package app.webmirror.android.ui
 
 import android.content.Context
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import app.webmirror.android.net.LocalNetworkAccess
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -84,6 +92,22 @@ internal fun GroupTitle(text: String) {
 @Composable
 internal fun Note(text: String, modifier: Modifier = Modifier) {
     Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier)
+}
+
+/** True while the Android 17 local network permission is needed and not granted; re-checked each time the app comes back to the front. */
+@Composable
+internal fun rememberLocalNetworkMissing(): Boolean {
+    val context = LocalContext.current
+    var missing by remember { mutableStateOf(LocalNetworkAccess.isMissing(context)) }
+    val owner = LocalLifecycleOwner.current
+    DisposableEffect(owner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) missing = LocalNetworkAccess.isMissing(context)
+        }
+        owner.lifecycle.addObserver(observer)
+        onDispose { owner.lifecycle.removeObserver(observer) }
+    }
+    return missing
 }
 
 @Composable

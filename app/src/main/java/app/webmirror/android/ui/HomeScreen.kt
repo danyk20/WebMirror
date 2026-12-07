@@ -62,7 +62,7 @@ internal class HomeActions(
     val onStart: () -> Unit,
     val onRequestNotifications: () -> Unit,
     val onOpenWizard: () -> Unit,
-    val onFixVirtualIp: () -> Unit,
+    val onFixCarReach: () -> Unit,
 )
 
 /** The Home screen: only what is used every time. */
@@ -78,7 +78,7 @@ internal fun HomeScreen(settings: Settings, actions: HomeActions) {
         Text("WebMirror", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 8.dp))
         StatusCard()
         StartStopButton(actions.onStart)
-        VirtualIpWarning(settings, actions.onFixVirtualIp)
+        VirtualIpWarning(settings, actions.onFixCarReach)
         CarCard(settings)
         PinCard(settings)
         ControlCard(settings)
@@ -167,7 +167,7 @@ private fun StartStopButton(onStart: () -> Unit) {
     }
 }
 
-/** Warns when the car cannot reach the phone because the virtual address is off; Fix switches it on again. */
+/** Warns when the car cannot reach the phone (local network permission missing or virtual address off); Fix asks for the permission or switches the address on again. */
 @Composable
 private fun VirtualIpWarning(settings: Settings, onFix: () -> Unit) {
     val vip by VirtualIpService.state.collectAsState()
@@ -175,7 +175,8 @@ private fun VirtualIpWarning(settings: Settings, onFix: () -> Unit) {
     val mirroring = MirrorService.state.collectAsState().value.running
     // The flag is written before the state changes, so reading it on each recomposition is current.
     val lost = settings.virtualIpLost
-    if (!carCannotReach(mirroring, vip.active, lost, tls.info?.hostNames.orEmpty().isNotEmpty())) return
+    val noLocalNetwork = rememberLocalNetworkMissing()
+    if (!carCannotReach(mirroring, vip.active, lost, tls.info?.hostNames.orEmpty().isNotEmpty(), noLocalNetwork)) return
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
         modifier = Modifier.fillMaxWidth(),
@@ -190,7 +191,8 @@ private fun VirtualIpWarning(settings: Settings, onFix: () -> Unit) {
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Text(
-                        if (lost) "The virtual address ${settings.virtualIp} was switched off: another VPN app or Android switched it off."
+                        if (noLocalNetwork) "Allow WebMirror to reach devices on your hotspot (Nearby devices / local network permission), or the car cannot connect."
+                        else if (lost) "The virtual address ${settings.virtualIp} was switched off: another VPN app or Android switched it off."
                         else "The virtual address ${settings.virtualIp} is off.",
                         color = MaterialTheme.colorScheme.onErrorContainer,
                         style = MaterialTheme.typography.bodyMedium,

@@ -13,6 +13,7 @@ import app.webmirror.android.Settings
 import app.webmirror.android.CaptureRequest
 import app.webmirror.android.MirrorService
 import app.webmirror.android.net.Ipv4
+import app.webmirror.android.net.LocalNetworkAccess
 import android.net.VpnService
 
 /** Invisible activity started by the Quick Settings tile: shows the capture consent dialog, starts mirroring, finishes. */
@@ -29,6 +30,10 @@ class StartCaptureActivity : ComponentActivity() {
 
     /** "In the browser" sound needs RECORD_AUDIO; if denied, mirroring starts without sound. */
     private val audioPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { askLocalNetworkThenCapture() }
+
+    /** Android 17+: devices on the hotspot cannot connect without it. If denied, mirroring starts anyway and Home warns. */
+    private val localNetworkPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { captureConsent.launch(CaptureRequest.createIntent(this)) }
 
     /** VPN consent for the virtual address. Denied: mirror without it and let Home warn. */
@@ -43,6 +48,14 @@ class StartCaptureActivity : ComponentActivity() {
             ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED
         ) {
             audioPermission.launch(Manifest.permission.RECORD_AUDIO)
+        } else {
+            askLocalNetworkThenCapture()
+        }
+    }
+
+    private fun askLocalNetworkThenCapture() {
+        if (LocalNetworkAccess.isMissing(this)) {
+            localNetworkPermission.launch(LocalNetworkAccess.PERMISSION)
         } else {
             captureConsent.launch(CaptureRequest.createIntent(this))
         }

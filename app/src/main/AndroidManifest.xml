@@ -10,6 +10,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Android 17+: without it the system drops the server's replies to devices on the hotspot. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <!-- "In the browser" sound: capturing the phone's own playback (AudioPlaybackCapture) needs this permission, shown to the user as Microphone. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- "Rotate from the car": turns the phone between portrait and landscape through the system rotation settings. The user allows it once ("Modify system settings"). -->

@@ -540,6 +540,9 @@ private fun NetworkSettings(settings: Settings, onVirtualIp: (Boolean, String) -
             settings.virtualIp = Settings.DEFAULT_VIRTUAL_IP
         },
     ) { Text("Use ${Settings.DEFAULT_VIRTUAL_IP}") }
+    if (rememberLocalNetworkMissing()) {
+        ErrorText("Allow WebMirror to reach devices on your hotspot (Nearby devices / local network permission), or the car cannot connect. Start mirroring and Android asks once; if it does not, open Android's app settings for WebMirror.")
+    }
     if (settings.virtualIpLost && !vip.active) {
         ErrorText("Switched off by another VPN app or by Android. It is set up again when you start mirroring; Android may ask once.")
     }

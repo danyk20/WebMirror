@@ -23,6 +23,7 @@ import app.webmirror.android.input.RemoteInputService
 import app.webmirror.android.input.TypingState
 import app.webmirror.android.net.AutoCert
 import app.webmirror.android.net.Ipv4
+import app.webmirror.android.net.LocalNetworkAccess
 import app.webmirror.android.net.TlsStore
 import app.webmirror.android.net.VirtualIpService
 import app.webmirror.android.update.Updates
@@ -51,7 +52,21 @@ class MainActivity : ComponentActivity() {
 
     /** "In the browser" sound needs RECORD_AUDIO. Asked from the Start flow; if denied, mirroring starts without sound. */
     private val audioPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { askLocalNetworkThenCapture() }
+
+    /** Android 17+: devices on the hotspot cannot connect without it. If denied, mirroring starts anyway and Home warns. */
+    private val localNetworkPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { requestCapture() }
+
+    /** The Fix button: asks for the local network permission; if Android no longer shows the dialog, opens the app's settings. */
+    private val localNetworkFix =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (!granted && !shouldShowRequestPermissionRationale(LocalNetworkAccess.PERMISSION)) {
+                startActivity(
+                    Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)),
+                )
+            }
+        }
 
     /** System dialog "Start recording or casting?". Its result can be used once, for one service start. */
     private val captureConsent =
@@ -126,6 +141,7 @@ class MainActivity : ComponentActivity() {
                                 if (Build.VERSION.SDK_INT >= 33) notificationOnly.launch(Manifest.permission.POST_NOTIFICATIONS)
                             },
                             onVirtualIp = ::setVirtualIp,
+                            onFixCarReach = ::fixCarReach,
                             pickedP12 = pickedP12,
                             pickError = pickError,
                             onPickCertificate = { pickError = null; pickCertificate.launch(arrayOf("*/*")) },
@@ -194,8 +210,22 @@ class MainActivity : ComponentActivity() {
         ) {
             audioPermission.launch(Manifest.permission.RECORD_AUDIO)
         } else {
+            askLocalNetworkThenCapture()
+        }
+    }
+
+    private fun askLocalNetworkThenCapture() {
+        if (LocalNetworkAccess.isMissing(this)) {
+            localNetworkPermission.launch(LocalNetworkAccess.PERMISSION)
+        } else {
             requestCapture()
         }
+    }
+
+    /** Fix on Home: the local network permission first (it blocks every connection), else the virtual address. */
+    private fun fixCarReach() {
+        if (LocalNetworkAccess.isMissing(this)) localNetworkFix.launch(LocalNetworkAccess.PERMISSION)
+        else setVirtualIp(true, settings.virtualIp)
     }
 
     private fun requestCapture() {

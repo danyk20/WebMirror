@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- Android 17: browsers on the hotspot could not connect because WebMirror lacked the local network permission. WebMirror now asks for it when you start mirroring, and Home, the notification and Settings > Network warn (with a Fix button) if it is not allowed.
+
 ## [0.3.7] - 2026-12-07
 
 ### Fixed

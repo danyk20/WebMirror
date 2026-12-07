@@ -37,6 +37,7 @@ import app.webmirror.android.input.TypingState
 import app.webmirror.android.input.RemoteInput
 import app.webmirror.android.input.RemoteInputService
 import app.webmirror.android.net.Addresses
+import app.webmirror.android.net.LocalNetworkAccess
 import app.webmirror.android.net.TlsInfo
 import app.webmirror.android.net.TlsStore
 import app.webmirror.android.net.carCannotReach
@@ -667,7 +668,7 @@ class MirrorService : Service() {
     }
 
     private fun carUnreachable(active: Boolean, tls: TlsInfo?): Boolean =
-        carCannotReach(_state.value.running, active, Settings(this).virtualIpLost, tls?.hostNames.orEmpty().isNotEmpty())
+        carCannotReach(_state.value.running, active, Settings(this).virtualIpLost, tls?.hostNames.orEmpty().isNotEmpty(), LocalNetworkAccess.isMissing(this))
 
     private fun buildNotification(paused: Boolean): Notification {
         val nm = getSystemService(NotificationManager::class.java)
@@ -688,6 +689,7 @@ class MirrorService : Service() {
             .setContentText(
                 when {
                     paused -> getString(R.string.notification_paused)
+                    LocalNetworkAccess.isMissing(this) -> getString(R.string.notification_local_network)
                     carUnreachable(VirtualIpService.state.value.active, TlsStore.state.value.info) -> getString(R.string.notification_car_unreachable)
                     else -> getString(R.string.notification_text)
                 },

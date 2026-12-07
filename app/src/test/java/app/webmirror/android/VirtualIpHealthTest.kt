@@ -1,5 +1,6 @@
 package app.webmirror.android
 
+import app.webmirror.android.net.LocalNetworkAccess
 import app.webmirror.android.net.carCannotReach
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -31,5 +32,19 @@ class VirtualIpHealthTest {
     @Test
     fun offWithoutNameIsFine() {
         assertFalse(carCannotReach(mirroring = true, active = false, lost = false, httpsNameConfigured = false))
+    }
+
+    @Test
+    fun missingLocalNetworkPermissionIsUnreachableEvenWithTheAddressActive() {
+        assertTrue(carCannotReach(mirroring = true, active = true, lost = false, httpsNameConfigured = false, localNetworkMissing = true))
+        assertTrue(carCannotReach(mirroring = true, active = false, lost = false, httpsNameConfigured = false, localNetworkMissing = true))
+        assertFalse(carCannotReach(mirroring = false, active = false, lost = false, httpsNameConfigured = false, localNetworkMissing = true))
+    }
+
+    @Test
+    fun localNetworkPermissionIsOnlyNeededOnAndroid17() {
+        assertFalse(LocalNetworkAccess.isMissing(sdkInt = 36, granted = false))
+        assertTrue(LocalNetworkAccess.isMissing(sdkInt = 37, granted = false))
+        assertFalse(LocalNetworkAccess.isMissing(sdkInt = 37, granted = true))
     }
 }
