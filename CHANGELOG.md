@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.3.8] - 2026-12-07
+
 ### Fixed
 
 - Android 17: browsers on the hotspot could not connect because WebMirror lacked the local network permission. WebMirror now asks for it when you start mirroring, and Home, the notification and Settings > Network warn (with a Fix button) if it is not allowed.
@@ -123,7 +125,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Release signing from environment variables or Gradle properties.
 - Documentation, safety notice and MIT license.
 
-[Unreleased]: https://github.com/danyk20/WebMirror/compare/v0.3.7...HEAD
+[Unreleased]: https://github.com/danyk20/WebMirror/compare/v0.3.8...HEAD
+[0.3.8]: https://github.com/danyk20/WebMirror/compare/v0.3.7...v0.3.8
 [0.3.7]: https://github.com/danyk20/WebMirror/compare/v0.3.6...v0.3.7
 [0.3.6]: https://github.com/danyk20/WebMirror/compare/v0.3.5...v0.3.6
 [0.3.5]: https://github.com/danyk20/WebMirror/compare/v0.3.4...v0.3.5
