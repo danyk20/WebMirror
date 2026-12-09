@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.3.9] - 2026-12-09
+
 ### Fixed
 
 - After the phone rotated, the car sometimes showed only a zoomed-in part of the screen (Android 14 and newer).
@@ -129,7 +131,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Release signing from environment variables or Gradle properties.
 - Documentation, safety notice and MIT license.
 
-[Unreleased]: https://github.com/danyk20/WebMirror/compare/v0.3.8...HEAD
+[Unreleased]: https://github.com/danyk20/WebMirror/compare/v0.3.9...HEAD
+[0.3.9]: https://github.com/danyk20/WebMirror/compare/v0.3.8...v0.3.9
 [0.3.8]: https://github.com/danyk20/WebMirror/compare/v0.3.7...v0.3.8
 [0.3.7]: https://github.com/danyk20/WebMirror/compare/v0.3.6...v0.3.7
 [0.3.6]: https://github.com/danyk20/WebMirror/compare/v0.3.5...v0.3.6
