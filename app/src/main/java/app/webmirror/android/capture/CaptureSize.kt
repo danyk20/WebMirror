@@ -6,6 +6,14 @@ object CaptureSize {
     data class Size(val width: Int, val height: Int)
 
     /**
+     * The screen size to capture: on Android 14 (API 34) and newer the size the system reported for the mirrored
+     * content ([content]) when it is known, otherwise the real size of the display ([real]). Older systems
+     * always use [real].
+     */
+    fun contentOrReal(sdk: Int, content: Size?, real: Size): Size =
+        if (sdk >= 34 && content != null && content.width > 0 && content.height > 0) content else real
+
+    /**
      * Scales the real screen size so the longest side equals [maxLongSide] (never upscales), keeps the
      * aspect ratio and rounds each side down to a multiple of 8 (at least 8).
      */

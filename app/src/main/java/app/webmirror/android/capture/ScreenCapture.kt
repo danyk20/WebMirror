@@ -5,6 +5,7 @@ import android.graphics.Point
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.media.projection.MediaProjection
+import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.util.Log
@@ -23,7 +24,8 @@ import app.webmirror.android.stream.ThermalPolicy
 /**
  * Owns the one VirtualDisplay of a MediaProjection (Android 14+ allows only one per projection, so it is
  * created once and later only resized and re-targeted with setSurface) and the encoder drawing from it.
- * Rotation and preset changes go through [reconfigure].
+ * Rotation comes from [onContentResized] (MediaProjection.Callback.onCapturedContentResize) on Android 14+,
+ * and from the display listener before that. Preset and config changes go through their own methods.
  *
  * The projection itself (consent result, callback, stop) belongs to the service; this class only needs a
  * projection that already has its callback registered.
@@ -77,11 +79,32 @@ class ScreenCapture(
     private var size = CaptureSize.Size(0, 0)
     private var released = false
 
+    /** Size of the mirrored content as the system reports it (API 34+, via [onContentResized]); null until the first report. */
+    private var contentSize: CaptureSize.Size? = null
+
+    /** Registered only before API 34 (see [start]); on 34+ the content-resize callback is the single source of rotation. */
+    private var displayListenerRegistered = false
+
     private val displayListener = object : DisplayManager.DisplayListener {
         override fun onDisplayAdded(displayId: Int) {}
         override fun onDisplayRemoved(displayId: Int) {}
         override fun onDisplayChanged(displayId: Int) {
             if (displayId == Display.DEFAULT_DISPLAY) reconfigure()
+        }
+    }
+
+    /**
+     * The projection reports the mirrored content's new size (API 34+, MediaProjection.Callback.onCapturedContentResize).
+     * The VirtualDisplay is resized to it and given a surface of the same size, in that order.
+     */
+    fun onContentResized(width: Int, height: Int) {
+        if (width <= 0 || height <= 0) return
+        handler.post {
+            synchronized(this) {
+                if (released) return@synchronized
+                contentSize = CaptureSize.Size(width, height)
+                applyChange(forceEncoder = false)
+            }
         }
     }
 
@@ -110,7 +133,10 @@ class ScreenCapture(
         hub.fpsFallbackResetter = { resetFpsFallback() }
         hub.modeRequester = { m -> setMode(m) }
         hub.viewListener = { if (config.fitToViewer) reconfigure() }
-        displayManager.registerDisplayListener(displayListener, handler)
+        if (Build.VERSION.SDK_INT < 34) {
+            displayManager.registerDisplayListener(displayListener, handler)
+            displayListenerRegistered = true
+        }
         Log.i(TAG, "capture started ${size.width}x${size.height} ${preset.label}")
     }
 
@@ -188,10 +214,13 @@ class ScreenCapture(
         hub.fpsFallbackResetter = null
         hub.viewListener = null
         thermalMonitor.stop()
-        try {
-            displayManager.unregisterDisplayListener(displayListener)
-        } catch (e: Exception) {
-            Log.w(TAG, "unregister listener: $e")
+        if (displayListenerRegistered) {
+            displayListenerRegistered = false
+            try {
+                displayManager.unregisterDisplayListener(displayListener)
+            } catch (e: Exception) {
+                Log.w(TAG, "unregister listener: $e")
+            }
         }
         try {
             virtualDisplay?.release()
@@ -427,7 +456,8 @@ class ScreenCapture(
     }
 
     /**
-     * Real size of the default display in its current rotation. Plan M2.5 suggests maximumWindowMetrics on
+     * Size to capture: on API 34+ the content size the system reported (see [CaptureSize.contentOrReal]), otherwise
+     * the real size of the default display in its current rotation. Plan M2.5 suggests maximumWindowMetrics on
      * API 30+, but that is resolved through a (non-visual) service context whose rotation is not
      * guaranteed to be current; the display itself always is.
      */
@@ -435,7 +465,9 @@ class ScreenCapture(
     private fun realScreenSize(): Point {
         val p = Point()
         displayManager.getDisplay(Display.DEFAULT_DISPLAY).getRealSize(p)
-        return p
+        val real = CaptureSize.Size(p.x, p.y)
+        val chosen = CaptureSize.contentOrReal(Build.VERSION.SDK_INT, contentSize, real)
+        return Point(chosen.width, chosen.height)
     }
 
     private fun densityDpi(): Int = appContext.resources.displayMetrics.densityDpi

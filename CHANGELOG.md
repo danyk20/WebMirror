@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- After the phone rotated, the car sometimes showed only a zoomed-in part of the screen (Android 14 and newer).
+
 ## [0.3.8] - 2026-12-07
 
 ### Fixed

@@ -24,6 +24,7 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
 import android.util.Log
+import androidx.annotation.RequiresApi
 import android.Manifest
 import android.content.pm.PackageManager
 import app.webmirror.android.audio.BrowserAudio
@@ -133,6 +134,13 @@ class MirrorService : Service() {
         override fun onStop() {
             Log.i(TAG, "projection stopped by the system or the user")
             pauseCapture()
+        }
+
+        /** API 34+: the mirrored content changed size (rotation). The capture resizes its VirtualDisplay to match. */
+        @RequiresApi(34)
+        override fun onCapturedContentResize(width: Int, height: Int) {
+            Log.i(TAG, "captured content resized ${width}x${height}")
+            capture?.onContentResized(width, height)
         }
     }
 

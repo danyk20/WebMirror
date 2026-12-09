@@ -11,6 +11,20 @@ class CaptureSizeTest {
         assertEquals(CaptureSize.Size(expW, expH), CaptureSize.compute(w, h, max))
     }
 
+    @Test fun contentSizeUsedOnAndroid14AndNewer() {
+        val real = CaptureSize.Size(1080, 2400)
+        val content = CaptureSize.Size(2400, 1080)
+        assertEquals(content, CaptureSize.contentOrReal(34, content, real))
+        assertEquals(content, CaptureSize.contentOrReal(37, content, real))
+    }
+
+    @Test fun realSizeBeforeAndroid14OrWithoutContentSize() {
+        val real = CaptureSize.Size(1080, 2400)
+        assertEquals(real, CaptureSize.contentOrReal(33, CaptureSize.Size(2400, 1080), real))
+        assertEquals(real, CaptureSize.contentOrReal(34, null, real))
+        assertEquals(real, CaptureSize.contentOrReal(34, CaptureSize.Size(0, 0), real))
+    }
+
     @Test fun portraitSharper() = check(1080, 2400, 1920, 864, 1920)
 
     @Test fun portraitSmoother() = check(1080, 2400, 1280, 576, 1280)
